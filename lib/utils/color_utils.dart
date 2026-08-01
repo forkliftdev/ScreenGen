@@ -29,47 +29,95 @@ class ColorUtils {
     }
   }
 
-  /// Curated color palettes with matching hex codes for quick gradient generation.
+  /// Curated color palettes matching the 9 Free Themes & Premium Themes from the Theme Catalog.
   static const List<Map<String, dynamic>> presetPalettes = [
+    // --- 9 FREE GAME THEMES ---
     {
-      'name': 'Midnight Indigo',
-      'colors': ['#0F172A', '#1E1B4B', '#4338CA'],
+      'name': 'Daily FlexWord (Free)',
+      'colors': ['#0D0F14', '#007ACC', '#FFC72C', '#FFA500'],
       'angle': 135.0,
     },
     {
-      'name': 'Cyber Neon',
-      'colors': ['#18002E', '#490066', '#FF007A'],
-      'angle': 45.0,
+      'name': 'FlexPlay (Free)',
+      'colors': ['#0D0F14', '#B87333', '#94A3B8', '#64748B'],
+      'angle': 135.0,
     },
     {
-      'name': 'Sunset Glow',
-      'colors': ['#2E1065', '#7E22CE', '#E11D48', '#F59E0B'],
-      'angle': 90.0,
+      'name': 'FlexBard (Free)',
+      'colors': ['#0D0F14', '#2D6B6B', '#E0B830', '#A88510'],
+      'angle': 135.0,
     },
     {
-      'name': 'Ocean Depth',
-      'colors': ['#042F2E', '#0D9488', '#06B6D4'],
-      'angle': 160.0,
+      'name': 'FlexArena (Free)',
+      'colors': ['#0D0F14', '#E07040', '#EAC97E', '#C4943A'],
+      'angle': 135.0,
     },
     {
-      'name': 'Obsidian Dark',
-      'colors': ['#09090B', '#18181B', '#27272A'],
-      'angle': 180.0,
+      'name': 'FlexStarter (Free)',
+      'colors': ['#0D0F14', '#2AAFA0', '#F97316', '#C2410C'],
+      'angle': 135.0,
     },
     {
-      'name': 'Soft Rose Gold',
-      'colors': ['#31121F', '#831843', '#BE185D', '#F472B6'],
-      'angle': 120.0,
+      'name': 'FlexHint (Free)',
+      'colors': ['#0D0F14', '#6E7F63', '#E8C170', '#A9762D'],
+      'angle': 135.0,
     },
     {
-      'name': 'Emerald Forest',
-      'colors': ['#022C22', '#065F46', '#10B981'],
-      'angle': 45.0,
+      'name': 'Dusk (Colorblind Safe - Free)',
+      'colors': ['#0D0F14', '#785EF0', '#FE6100', '#C74C00'],
+      'angle': 135.0,
     },
     {
-      'name': 'Clean Slate Light',
-      'colors': ['#F1F5F9', '#E2E8F0', '#CBD5E1'],
-      'angle': 90.0,
+      'name': 'deLUX(e) (Free)',
+      'colors': ['#0D0F14', '#427F3B', '#D1851E', '#895A45'],
+      'angle': 135.0,
+    },
+    {
+      'name': 'Gloam (Free)',
+      'colors': ['#0D0F14', '#4A7A96', '#EE8695', '#E64C63'],
+      'angle': 135.0,
+    },
+
+    // --- PREMIUM THEMES ---
+    {
+      'name': 'Midnight (Premium)',
+      'colors': ['#0D0F14', '#818CF8', '#C084FC', '#9333EA'],
+      'angle': 135.0,
+    },
+    {
+      'name': 'Glacier (Premium)',
+      'colors': ['#0D0F14', '#BAE6FD', '#38BDF8', '#0284C7'],
+      'angle': 135.0,
+    },
+    {
+      'name': 'Neon Chalk (Premium)',
+      'colors': ['#0D0F14', '#DB2777', '#22D3EE', '#0891B2'],
+      'angle': 135.0,
+    },
+    {
+      'name': 'Chalk Neon (Premium)',
+      'colors': ['#0D0F14', '#0891B2', '#F472B6', '#DB2777'],
+      'angle': 135.0,
+    },
+    {
+      'name': 'Lavender (Premium)',
+      'colors': ['#0D0F14', '#8B5CF6', '#FFC943', '#EAB308'],
+      'angle': 135.0,
+    },
+    {
+      'name': 'Red (Premium)',
+      'colors': ['#0D0F14', '#EF4444', '#FFD040', '#FFA500'],
+      'angle': 135.0,
+    },
+    {
+      'name': 'Slate (Premium)',
+      'colors': ['#0D0F14', '#94A3B8', '#FBBF24', '#B45309'],
+      'angle': 135.0,
+    },
+    {
+      'name': 'Ember (Premium)',
+      'colors': ['#0D0F14', '#C2410C', '#FDBA74', '#F97316'],
+      'angle': 135.0,
     },
   ];
 }

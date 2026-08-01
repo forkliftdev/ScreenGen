@@ -23,24 +23,23 @@ class _ExportToolbarState extends State<ExportToolbar> {
   bool _isExporting = false;
 
   Future<void> _exportScreenshot() async {
+    if (_isExporting) return;
     setState(() => _isExporting = true);
 
-    final config = widget.config;
-    final width = config.exportWidth;
-    final height = config.exportHeight;
-    final filename = 'ScreenGen_${config.targetSize.name.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_')}';
+    try {
+      final config = widget.config;
+      final width = config.exportWidth;
+      final height = config.exportHeight;
+      final filename = 'ScreenGen_${config.targetSize.name.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_')}';
 
-    final success = await ExportService.saveScreenshot(
-      boundaryKey: widget.boundaryKey,
-      targetWidth: width,
-      targetHeight: height,
-      defaultFileName: filename,
-    );
+      final success = await ExportService.saveScreenshot(
+        boundaryKey: widget.boundaryKey,
+        targetWidth: width,
+        targetHeight: height,
+        defaultFileName: filename,
+      );
 
-    setState(() => _isExporting = false);
-
-    if (mounted) {
-      if (success) {
+      if (mounted && success) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
@@ -54,6 +53,19 @@ class _ExportToolbarState extends State<ExportToolbar> {
             behavior: SnackBarBehavior.floating,
           ),
         );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Export error: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
       }
     }
   }

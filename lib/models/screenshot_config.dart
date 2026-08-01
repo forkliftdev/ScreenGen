@@ -16,16 +16,18 @@ class ScreenshotConfig {
   // Background & Gradient
   List<String> hexColors;
   GradientType gradientType;
-  double gradientAngle; // 0..360 degrees
+  double gradientAngle;
   bool showNoise;
 
   // Typography - Headline
   String headlineText;
   String headlineFontFamily;
-  double headlineFontSize; // Base font size for standard export canvas
+  double headlineFontSize;
   FontWeight headlineWeight;
   TextAlign headlineAlignment;
   String headlineColorHex;
+  double headlineOffsetX;
+  double headlineOffsetY;
 
   // Typography - Subhead
   String subheadText;
@@ -34,6 +36,8 @@ class ScreenshotConfig {
   FontWeight subheadWeight;
   TextAlign subheadAlignment;
   String subheadColorHex;
+  double subheadOffsetX;
+  double subheadOffsetY;
 
   // Typography - Badge / Tag
   String badgeText;
@@ -53,7 +57,11 @@ class ScreenshotConfig {
   String frameBorderColorHex;
   ImagePosition imagePosition;
   double imageScale;
+  double imageOffsetX;
   double imageOffsetY;
+
+  // Status Bar Removal / Crop
+  double cropTopStatusBar;
 
   ScreenshotConfig({
     TargetSize? targetSize,
@@ -69,12 +77,16 @@ class ScreenshotConfig {
     this.headlineWeight = FontWeight.bold,
     this.headlineAlignment = TextAlign.center,
     this.headlineColorHex = '#FFFFFF',
+    this.headlineOffsetX = 0.0,
+    this.headlineOffsetY = 0.0,
     this.subheadText = 'Fast, intuitive, and designed for maximum productivity.',
     this.subheadFontFamily = 'Inter',
     this.subheadFontSize = 32.0,
     this.subheadWeight = FontWeight.w400,
     this.subheadAlignment = TextAlign.center,
     this.subheadColorHex = '#CBD5E1',
+    this.subheadOffsetX = 0.0,
+    this.subheadOffsetY = 0.0,
     this.badgeText = 'NEW FEATURE',
     this.badgeBgHex = '#38BDF8',
     this.badgeTextColorHex = '#0F172A',
@@ -90,7 +102,9 @@ class ScreenshotConfig {
     this.frameBorderColorHex = '#FFFFFF',
     this.imagePosition = ImagePosition.center,
     this.imageScale = 0.85,
+    this.imageOffsetX = 0.0,
     this.imageOffsetY = 0.0,
+    this.cropTopStatusBar = 0.0,
   })  : targetSize = targetSize ?? TargetSize.presets[4],
         hexColors = hexColors ?? ['#0F172A', '#1E1B4B', '#4338CA'];
 
@@ -142,12 +156,16 @@ class ScreenshotConfig {
     FontWeight? headlineWeight,
     TextAlign? headlineAlignment,
     String? headlineColorHex,
+    double? headlineOffsetX,
+    double? headlineOffsetY,
     String? subheadText,
     String? subheadFontFamily,
     double? subheadFontSize,
     FontWeight? subheadWeight,
     TextAlign? subheadAlignment,
     String? subheadColorHex,
+    double? subheadOffsetX,
+    double? subheadOffsetY,
     String? badgeText,
     String? badgeBgHex,
     String? badgeTextColorHex,
@@ -163,7 +181,9 @@ class ScreenshotConfig {
     String? frameBorderColorHex,
     ImagePosition? imagePosition,
     double? imageScale,
+    double? imageOffsetX,
     double? imageOffsetY,
+    double? cropTopStatusBar,
   }) {
     return ScreenshotConfig(
       targetSize: targetSize ?? this.targetSize,
@@ -179,12 +199,16 @@ class ScreenshotConfig {
       headlineWeight: headlineWeight ?? this.headlineWeight,
       headlineAlignment: headlineAlignment ?? this.headlineAlignment,
       headlineColorHex: headlineColorHex ?? this.headlineColorHex,
+      headlineOffsetX: headlineOffsetX ?? this.headlineOffsetX,
+      headlineOffsetY: headlineOffsetY ?? this.headlineOffsetY,
       subheadText: subheadText ?? this.subheadText,
       subheadFontFamily: subheadFontFamily ?? this.subheadFontFamily,
       subheadFontSize: subheadFontSize ?? this.subheadFontSize,
       subheadWeight: subheadWeight ?? this.subheadWeight,
       subheadAlignment: subheadAlignment ?? this.subheadAlignment,
       subheadColorHex: subheadColorHex ?? this.subheadColorHex,
+      subheadOffsetX: subheadOffsetX ?? this.subheadOffsetX,
+      subheadOffsetY: subheadOffsetY ?? this.subheadOffsetY,
       badgeText: badgeText ?? this.badgeText,
       badgeBgHex: badgeBgHex ?? this.badgeBgHex,
       badgeTextColorHex: badgeTextColorHex ?? this.badgeTextColorHex,
@@ -200,7 +224,9 @@ class ScreenshotConfig {
       frameBorderColorHex: frameBorderColorHex ?? this.frameBorderColorHex,
       imagePosition: imagePosition ?? this.imagePosition,
       imageScale: imageScale ?? this.imageScale,
+      imageOffsetX: imageOffsetX ?? this.imageOffsetX,
       imageOffsetY: imageOffsetY ?? this.imageOffsetY,
+      cropTopStatusBar: cropTopStatusBar ?? this.cropTopStatusBar,
     );
   }
 }
