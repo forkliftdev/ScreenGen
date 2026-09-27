@@ -17,6 +17,7 @@ class ScreenshotConfig {
   List<String> hexColors;
   GradientType gradientType;
   double gradientAngle;
+  double gradientOffsetY;
   bool showNoise;
 
   // Typography - Headline
@@ -70,6 +71,7 @@ class ScreenshotConfig {
     List<String>? hexColors,
     this.gradientType = GradientType.linear,
     this.gradientAngle = 135.0,
+    this.gradientOffsetY = 0.0,
     this.showNoise = false,
     this.headlineText = 'Transform Your Workflow',
     this.headlineFontFamily = 'Inter',
@@ -129,14 +131,20 @@ class ScreenshotConfig {
         return RadialGradient(
           colors: colors,
           radius: 1.2,
-          center: Alignment.topCenter,
+          center: Alignment(0.0, gradientOffsetY),
         );
       case GradientType.sweep:
-        return SweepGradient(colors: colors);
+        return SweepGradient(
+          colors: colors,
+          center: Alignment(0.0, gradientOffsetY),
+        );
       case GradientType.linear:
+        final dx = 1.0 * (1.0 - (gradientAngle / 180.0));
+        final dy = 1.0;
+
         return LinearGradient(
-          begin: Alignment(-1.0 * (1.0 - (gradientAngle / 180.0)), -1.0),
-          end: Alignment(1.0 * (1.0 - (gradientAngle / 180.0)), 1.0),
+          begin: Alignment(-dx, -dy + gradientOffsetY),
+          end: Alignment(dx, dy + gradientOffsetY),
           colors: colors,
         );
     }
@@ -149,6 +157,7 @@ class ScreenshotConfig {
     List<String>? hexColors,
     GradientType? gradientType,
     double? gradientAngle,
+    double? gradientOffsetY,
     bool? showNoise,
     String? headlineText,
     String? headlineFontFamily,
@@ -192,6 +201,7 @@ class ScreenshotConfig {
       hexColors: hexColors ?? List.from(this.hexColors),
       gradientType: gradientType ?? this.gradientType,
       gradientAngle: gradientAngle ?? this.gradientAngle,
+      gradientOffsetY: gradientOffsetY ?? this.gradientOffsetY,
       showNoise: showNoise ?? this.showNoise,
       headlineText: headlineText ?? this.headlineText,
       headlineFontFamily: headlineFontFamily ?? this.headlineFontFamily,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:screengen/models/screenshot_config.dart';
 import 'package:screengen/models/target_size.dart';
+import 'package:screengen/services/template_service.dart';
 import 'package:screengen/utils/color_utils.dart';
 
 void main() {
@@ -53,6 +54,32 @@ void main() {
       final gradient = config.buildGradient();
       expect(gradient, isA<LinearGradient>());
       expect((gradient as LinearGradient).colors.length, 3);
+    });
+  });
+
+  group('SavedTemplate & TemplateService', () {
+    test('converts ScreenshotConfig to SavedTemplate and re-applies cleanly', () {
+      final initialConfig = ScreenshotConfig(
+        headlineFontFamily: 'PT Serif',
+        headlineFontSize: 72.0,
+        subheadFontFamily: 'Lora',
+        cropTopStatusBar: 44.0,
+        frameCornerRadius: 30.0,
+      );
+
+      final template = TemplateService.configToTemplate(initialConfig, 'Test Times Style');
+      expect(template.name, 'Test Times Style');
+      expect(template.headlineFontFamily, 'PT Serif');
+      expect(template.cropTopStatusBar, 44.0);
+
+      final blankConfig = ScreenshotConfig();
+      final restoredConfig = TemplateService.applyTemplateToConfig(template, blankConfig);
+
+      expect(restoredConfig.headlineFontFamily, 'PT Serif');
+      expect(restoredConfig.headlineFontSize, 72.0);
+      expect(restoredConfig.subheadFontFamily, 'Lora');
+      expect(restoredConfig.cropTopStatusBar, 44.0);
+      expect(restoredConfig.frameCornerRadius, 30.0);
     });
   });
 }

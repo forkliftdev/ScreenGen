@@ -4,6 +4,7 @@ import '../widgets/canvas_preview.dart';
 import '../widgets/export_toolbar.dart';
 import '../widgets/frame_controls.dart';
 import '../widgets/gradient_controls.dart';
+import '../widgets/template_controls.dart';
 import '../widgets/text_controls.dart';
 
 class EditorScreen extends StatefulWidget {
@@ -47,7 +48,7 @@ class _EditorScreenState extends State<EditorScreen> {
               children: [
                 // Left Control Panel Sidebar
                 Container(
-                  width: 380,
+                  width: 400,
                   decoration: const BoxDecoration(
                     color: Color(0xFF0F172A),
                     border: Border(
@@ -61,9 +62,10 @@ class _EditorScreenState extends State<EditorScreen> {
                         color: const Color(0xFF020617),
                         child: Row(
                           children: [
-                            _buildTabButton(0, 'Background', Icons.gradient),
-                            _buildTabButton(1, 'Text', Icons.text_fields),
-                            _buildTabButton(2, 'Frame', Icons.crop_portrait),
+                            _buildTabButton(0, 'Presets', Icons.bookmark_outlined),
+                            _buildTabButton(1, 'Background', Icons.gradient),
+                            _buildTabButton(2, 'Text', Icons.text_fields),
+                            _buildTabButton(3, 'Frame', Icons.crop_portrait),
                           ],
                         ),
                       ),
@@ -75,6 +77,10 @@ class _EditorScreenState extends State<EditorScreen> {
                           child: IndexedStack(
                             index: _selectedTab,
                             children: [
+                              TemplateControls(
+                                config: _config,
+                                onConfigChanged: _updateConfig,
+                              ),
                               GradientControls(
                                 config: _config,
                                 onConfigChanged: _updateConfig,
@@ -137,14 +143,14 @@ class _EditorScreenState extends State<EditorScreen> {
               children: [
                 Icon(
                   icon,
-                  size: 20,
+                  size: 18,
                   color: isSelected ? Colors.blueAccent : Colors.white54,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                     color: isSelected ? Colors.white : Colors.white54,
                   ),
