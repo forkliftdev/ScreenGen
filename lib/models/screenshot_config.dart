@@ -67,8 +67,8 @@ class ScreenshotConfig {
 
   ScreenshotConfig({
     TargetSize? targetSize,
-    this.customWidth = 1242,
-    this.customHeight = 2688,
+    this.customWidth = 1206,
+    this.customHeight = 2622,
     List<String>? hexColors,
     this.gradientType = GradientType.linear,
     this.gradientAngle = 135.0,
@@ -109,16 +109,12 @@ class ScreenshotConfig {
     this.imageOffsetX = 0.0,
     this.imageOffsetY = 0.0,
     this.cropTopStatusBar = 0.0,
-  })  : targetSize = targetSize ?? TargetSize.presets[4],
+  })  : targetSize = targetSize ?? TargetSize.apple,
         hexColors = hexColors ?? ['#0F172A', '#1E1B4B', '#4338CA'];
 
-  int get exportWidth => targetSize.category == TargetDeviceCategory.custom
-      ? customWidth
-      : targetSize.width;
+  int get exportWidth => targetSize.width;
 
-  int get exportHeight => targetSize.category == TargetDeviceCategory.custom
-      ? customHeight
-      : targetSize.height;
+  int get exportHeight => targetSize.height;
 
   List<Color> get parsedColors =>
       hexColors.map((h) => ColorUtils.parseHex(h)).toList();

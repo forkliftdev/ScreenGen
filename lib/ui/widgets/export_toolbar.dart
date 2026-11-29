@@ -22,35 +22,39 @@ class ExportToolbar extends StatefulWidget {
 class _ExportToolbarState extends State<ExportToolbar> {
   bool _isExporting = false;
 
-  Future<void> _exportScreenshot() async {
+  Future<void> _exportBothStores() async {
     if (_isExporting) return;
     setState(() => _isExporting = true);
 
     try {
-      final config = widget.config;
-      final width = config.exportWidth;
-      final height = config.exportHeight;
-      final filename = 'ScreenGen_${config.targetSize.name.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_')}';
-
-      final success = await ExportService.saveScreenshot(
-        boundaryKey: widget.boundaryKey,
-        targetWidth: width,
-        targetHeight: height,
-        defaultFileName: filename,
+      final result = await ExportService.exportBothStores(
+        context: context,
+        config: widget.config,
       );
 
-      if (mounted && success) {
+      if (mounted && result.success) {
+        final summary = result.artifacts
+            .map((a) => '${a.target.folderName}/${a.slideName}.png (${a.width}×${a.height})')
+            .join(' • ');
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
               children: [
                 const Icon(Icons.check_circle, color: Colors.greenAccent),
                 const SizedBox(width: 12),
-                Text('Successfully exported $width × $height px PNG!'),
+                Expanded(
+                  child: Text(
+                    'Exported 24-bit opaque PNGs: $summary',
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
+                  ),
+                ),
               ],
             ),
             backgroundColor: const Color(0xFF1E293B),
             behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 4),
           ),
         );
       }
@@ -70,9 +74,72 @@ class _ExportToolbarState extends State<ExportToolbar> {
     }
   }
 
+  Widget _buildPreviewToggleButton({
+    required TargetSize target,
+    required IconData icon,
+    required String label,
+    required String subtitle,
+    required bool selected,
+  }) {
+    return InkWell(
+      onTap: () {
+        if (!selected) {
+          widget.onConfigChanged(widget.config.copyWith(targetSize: target));
+        }
+      },
+      borderRadius: BorderRadius.circular(6),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? Colors.blueAccent.withValues(alpha: 0.2) : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: selected ? Colors.blueAccent : Colors.transparent,
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: selected ? Colors.blueAccent : Colors.white54,
+            ),
+            const SizedBox(width: 6),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? Colors.white : Colors.white70,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontFamily: 'monospace',
+                    color: selected ? Colors.blueAccent.shade100 : Colors.white38,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final config = widget.config;
+    final isApplePreview = config.targetSize.id == TargetSize.apple.id;
 
     return Container(
       height: 64,
@@ -111,76 +178,103 @@ class _ExportToolbarState extends State<ExportToolbar> {
             ),
           ),
 
-          const Spacer(),
-
-          // Target Size Selector
-          const Icon(Icons.devices, size: 18, color: Colors.white54),
-          const SizedBox(width: 8),
-          DropdownButton<TargetSize>(
-            value: config.targetSize,
-            dropdownColor: const Color(0xFF1E293B),
-            underline: const SizedBox(),
-            items: TargetSize.presets.map((size) {
-              return DropdownMenuItem(
-                value: size,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(size.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                    Text(size.description, style: const TextStyle(fontSize: 10, color: Colors.white54)),
-                  ],
-                ),
-              );
-            }).toList(),
-            onChanged: (val) {
-              if (val != null) {
-                widget.onConfigChanged(config.copyWith(targetSize: val));
-              }
-            },
-          ),
-
           const SizedBox(width: 16),
 
-          // Dimension badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.white12),
-            ),
-            child: Text(
-              '${config.exportWidth} × ${config.exportHeight} px',
-              style: const TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 12,
-                color: Colors.white70,
+          // Right-side controls (horizontally scrollable on narrow windows to prevent overflow)
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Live Preview Aspect Ratio Toggle (Apple 1206×2622 vs Google Play 1440×2560)
+                    const Text(
+                      'PREVIEW',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.0,
+                        color: Colors.white38,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF020617),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.white12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildPreviewToggleButton(
+                            target: TargetSize.apple,
+                            icon: Icons.phone_iphone,
+                            label: 'Apple 6.3"',
+                            subtitle: '1206×2622',
+                            selected: isApplePreview,
+                          ),
+                          const SizedBox(width: 4),
+                          _buildPreviewToggleButton(
+                            target: TargetSize.googlePlay,
+                            icon: Icons.android,
+                            label: 'Google Play',
+                            subtitle: '1440×2560 · 9:16',
+                            selected: !isApplePreview,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(width: 12),
+
+                    // Active Preview Dimension + Color Format Badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: Colors.white12),
+                      ),
+                      child: Text(
+                        '${config.exportWidth} × ${config.exportHeight} · RGB24',
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 11,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(width: 14),
+
+                    // Primary Dual-Store Export Button
+                    ElevatedButton.icon(
+                      onPressed: _isExporting ? null : _exportBothStores,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blueAccent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      icon: _isExporting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.file_download, size: 20),
+                      label: Text(
+                        _isExporting ? 'Exporting Both...' : 'Export Both Stores',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-
-          const SizedBox(width: 20),
-
-          // Export Button
-          ElevatedButton.icon(
-            onPressed: _isExporting ? null : _exportScreenshot,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.blueAccent,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            icon: _isExporting
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : const Icon(Icons.file_download, size: 20),
-            label: Text(
-              _isExporting ? 'Exporting...' : 'Export High-Res PNG',
-              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
         ],
