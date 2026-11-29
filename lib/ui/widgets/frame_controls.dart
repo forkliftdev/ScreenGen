@@ -29,6 +29,63 @@ class FrameControls extends StatelessWidget {
     }
   }
 
+  String _formatLightAngle(double angle) {
+    final rounded = angle.round();
+    if (rounded == 0) return '12 o\'clock (0°)';
+    if (rounded < 0) return 'Left ($rounded°)';
+    return 'Right (+$rounded°)';
+  }
+
+  Widget _buildLightPresetButton({
+    required String label,
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: isSelected
+          ? Colors.blueAccent.withValues(alpha: 0.2)
+          : const Color(0xFF1E293B),
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isSelected ? Colors.blueAccent : Colors.white12,
+              width: isSelected ? 1.5 : 1.0,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 14,
+                color: isSelected ? Colors.blueAccent : Colors.white60,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    color: isSelected ? Colors.white : Colors.white70,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -235,6 +292,56 @@ class FrameControls extends StatelessWidget {
         ),
         const SizedBox(height: 8),
 
+        // Single Light Source Direction Presets (Left / 12 o'clock / Right)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Light Source', style: TextStyle(color: Colors.white70)),
+            Text(
+              _formatLightAngle(config.frameShadowLightAngle),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: _buildLightPresetButton(
+                label: 'Left',
+                icon: Icons.south_east,
+                isSelected: config.frameShadowLightAngle < -5.0,
+                onTap: () => onConfigChanged(config.copyWith(frameShadowLightAngle: -35.0)),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _buildLightPresetButton(
+                label: '12 o\'clock',
+                icon: Icons.south,
+                isSelected: config.frameShadowLightAngle.abs() <= 5.0,
+                onTap: () => onConfigChanged(config.copyWith(frameShadowLightAngle: 0.0)),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _buildLightPresetButton(
+                label: 'Right',
+                icon: Icons.south_west,
+                isSelected: config.frameShadowLightAngle > 5.0,
+                onTap: () => onConfigChanged(config.copyWith(frameShadowLightAngle: 35.0)),
+              ),
+            ),
+          ],
+        ),
+        Slider(
+          value: config.frameShadowLightAngle.clamp(-60.0, 60.0),
+          min: -60.0,
+          max: 60.0,
+          divisions: 24,
+          onChanged: (val) => onConfigChanged(config.copyWith(frameShadowLightAngle: val)),
+        ),
+
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -253,15 +360,15 @@ class FrameControls extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Shadow Y Offset', style: TextStyle(color: Colors.white70)),
-            Text('${config.frameShadowOffsetY.round()} px', style: const TextStyle(fontWeight: FontWeight.bold)),
+            const Text('Shadow Distance', style: TextStyle(color: Colors.white70)),
+            Text('${config.frameShadowOffsetY.clamp(0.0, 60.0).round()} px', style: const TextStyle(fontWeight: FontWeight.bold)),
           ],
         ),
         Slider(
-          value: config.frameShadowOffsetY.clamp(-20.0, 60.0),
-          min: -20.0,
+          value: config.frameShadowOffsetY.clamp(0.0, 60.0),
+          min: 0.0,
           max: 60.0,
-          divisions: 40,
+          divisions: 30,
           onChanged: (val) => onConfigChanged(config.copyWith(frameShadowOffsetY: val)),
         ),
 

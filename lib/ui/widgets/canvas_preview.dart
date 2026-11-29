@@ -1,6 +1,8 @@
+import 'dart:math' as math;
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/screenshot_config.dart';
 import '../../utils/color_utils.dart';
@@ -560,14 +562,11 @@ class _CanvasPreviewState extends State<CanvasPreview> {
       );
 
       if (config.cropTopStatusBar > 0) {
-        // Crop the top status bar (in scale-aware pixels)
+        // Crop the top status bar (in scale-aware pixels) and shrink the card height cleanly
         final topCropPx = config.cropTopStatusBar * scale;
-        imageContent = ClipRect(
-          clipper: _TopCropClipper(topCropPx),
-          child: Container(
-            transform: Matrix4.translationValues(0, -topCropPx, 0),
-            child: rawImage,
-          ),
+        imageContent = _TopCropBox(
+          cropTop: topCropPx,
+          child: rawImage,
         );
       } else {
         imageContent = rawImage;
@@ -600,20 +599,22 @@ class _CanvasPreviewState extends State<CanvasPreview> {
       );
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(config.frameCornerRadius * scale),
-        boxShadow: [
-          if (config.frameShadowBlur > 0)
-            BoxShadow(
+    final cornerRadius = config.frameCornerRadius * scale;
+    final hasShadow = config.frameShadowOpacity > 0 &&
+        (config.frameShadowBlur > 0 || config.frameShadowOffsetY > 0);
+
+    return CustomPaint(
+      painter: hasShadow
+          ? _DirectionalDropShadowPainter(
               color: shadowColor,
               blurRadius: config.frameShadowBlur * scale,
-              offset: Offset(0, config.frameShadowOffsetY * scale),
-            ),
-        ],
-      ),
+              distance: math.max(0.0, config.frameShadowOffsetY) * scale,
+              lightAngleDegrees: config.frameShadowLightAngle,
+              cornerRadius: cornerRadius,
+            )
+          : null,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(config.frameCornerRadius * scale),
+        borderRadius: BorderRadius.circular(cornerRadius),
         child: Container(
           decoration: BoxDecoration(
             border: config.frameBorderWidth > 0
@@ -622,7 +623,7 @@ class _CanvasPreviewState extends State<CanvasPreview> {
                     width: config.frameBorderWidth * scale,
                   )
                 : null,
-            borderRadius: BorderRadius.circular(config.frameCornerRadius * scale),
+            borderRadius: BorderRadius.circular(cornerRadius),
           ),
           child: imageContent,
         ),
@@ -631,18 +632,173 @@ class _CanvasPreviewState extends State<CanvasPreview> {
   }
 }
 
-class _TopCropClipper extends CustomClipper<Rect> {
-  final double topCropAmount;
+class _DirectionalDropShadowPainter extends CustomPainter {
+  final Color color;
+  final double blurRadius;
+  final double distance;
+  final double lightAngleDegrees;
+  final double cornerRadius;
 
-  _TopCropClipper(this.topCropAmount);
+  const _DirectionalDropShadowPainter({
+    required this.color,
+    required this.blurRadius,
+    required this.distance,
+    required this.lightAngleDegrees,
+    required this.cornerRadius,
+  });
 
   @override
-  Rect getClip(Size size) {
-    return Rect.fromLTWH(0, topCropAmount, size.width, size.height - topCropAmount);
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty || color.a <= 0) return;
+    if (blurRadius <= 0 && distance <= 0) return;
+
+    final double clampedDistance = math.max(0.0, distance);
+    final double clampedAngle = lightAngleDegrees.clamp(-60.0, 60.0);
+    final double angleRad = clampedAngle * math.pi / 180.0;
+
+    // Single overhead light source:
+    // 0° = 12 o'clock (casts straight down: dx = 0, dy = +distance)
+    // Negative = light from Left (casts down & right: dx > 0, dy > 0)
+    // Positive = light from Right (casts down & left: dx < 0, dy > 0)
+    final double sinA = -math.sin(angleRad);
+    final double cosA = math.cos(angleRad);
+    final double dx = clampedDistance * sinA;
+    final double dy = clampedDistance * cosA;
+
+    // Inset the top edge of the shadow shape behind the card so Gaussian blur
+    // fades out before reaching y = 0 (never casts a shadow above the top edge).
+    final double topBlurInset = math.min(size.height * 0.45, blurRadius * 1.6);
+    final double sTop = math.max(dy, topBlurInset);
+    final double sBottom = size.height + dy;
+
+    // Smoothly inset the lit side(s) so shadow only casts beneath the bottom
+    // and away from the light source.
+    final double baseSideInset = math.min(size.width * 0.15, blurRadius * 0.45);
+    final double litSideInset = math.min(size.width * 0.45, blurRadius * 1.5);
+    final double absSin = sinA.abs();
+    final double lerpedLitInset = baseSideInset + (litSideInset - baseSideInset) * absSin;
+
+    final double sLeft;
+    final double sRight;
+    if (sinA >= 0) {
+      sLeft = math.max(dx, lerpedLitInset);
+      sRight = size.width + dx - baseSideInset * (1.0 - absSin);
+    } else {
+      sLeft = dx + baseSideInset * (1.0 - absSin);
+      sRight = size.width - math.max(-dx, lerpedLitInset);
+    }
+
+    if (sLeft >= sRight || sTop >= sBottom) return;
+
+    final cardRRect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(cornerRadius),
+    );
+    final shadowRRect = RRect.fromRectAndRadius(
+      Rect.fromLTRB(sLeft, sTop, sRight, sBottom),
+      Radius.circular(cornerRadius),
+    );
+
+    final double pad = blurRadius * 3.0 + clampedDistance + 64.0;
+    final outerBounds = Rect.fromLTWH(
+      -pad,
+      -pad,
+      size.width + pad * 2.0,
+      size.height + pad * 2.0,
+    );
+    final clipPath = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(outerBounds)
+      ..addRRect(cardRRect);
+
+    canvas.save();
+    canvas.clipPath(clipPath);
+
+    final paint = Paint()..color = color;
+    if (blurRadius > 0) {
+      paint.maskFilter = MaskFilter.blur(
+        BlurStyle.normal,
+        Shadow.convertRadiusToSigma(blurRadius),
+      );
+    }
+    canvas.drawRRect(shadowRRect, paint);
+    canvas.restore();
   }
 
   @override
-  bool shouldReclip(_TopCropClipper oldClipper) {
-    return oldClipper.topCropAmount != topCropAmount;
+  bool shouldRepaint(_DirectionalDropShadowPainter oldDelegate) {
+    return oldDelegate.color != color ||
+        oldDelegate.blurRadius != blurRadius ||
+        oldDelegate.distance != distance ||
+        oldDelegate.lightAngleDegrees != lightAngleDegrees ||
+        oldDelegate.cornerRadius != cornerRadius;
+  }
+}
+
+class _TopCropBox extends SingleChildRenderObjectWidget {
+  final double cropTop;
+
+  const _TopCropBox({
+    required this.cropTop,
+    required super.child,
+  });
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderTopCropBox(cropTop);
+  }
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderTopCropBox renderObject) {
+    renderObject.cropTop = cropTop;
+  }
+}
+
+class _RenderTopCropBox extends RenderProxyBox {
+  double _cropTop;
+
+  _RenderTopCropBox(this._cropTop);
+
+  double get cropTop => _cropTop;
+  set cropTop(double value) {
+    if (_cropTop == value) return;
+    _cropTop = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    if (child != null) {
+      child!.layout(constraints, parentUsesSize: true);
+      final croppedHeight = math.max(0.0, child!.size.height - _cropTop);
+      size = constraints.constrain(Size(child!.size.width, croppedHeight));
+    } else {
+      size = constraints.smallest;
+    }
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null || size.isEmpty) return;
+    context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      (context, offset) {
+        context.paintChild(child!, offset - Offset(0, _cropTop));
+      },
+    );
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    if (child == null) return false;
+    return result.addWithPaintOffset(
+      offset: Offset(0, -_cropTop),
+      position: position,
+      hitTest: (result, transformed) {
+        return child!.hitTest(result, position: transformed);
+      },
+    );
   }
 }

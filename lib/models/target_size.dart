@@ -1,4 +1,4 @@
-enum TargetDeviceCategory { iPhone, iPad, custom }
+enum TargetDeviceCategory { iPhone, iPad, android, custom }
 
 class TargetSize {
   final String name;
@@ -107,6 +107,15 @@ class TargetSize {
       height: 1320,
       category: TargetDeviceCategory.iPhone,
       description: 'iPhone 16 Pro Max Landscape',
+    ),
+
+    // Android / Google Play Store Displays
+    TargetSize(
+      name: 'Android Phone Portrait (1080 × 1920)',
+      width: 1080,
+      height: 1920,
+      category: TargetDeviceCategory.android,
+      description: 'Google Play Store Phone (9:16)',
     ),
   ];
 }

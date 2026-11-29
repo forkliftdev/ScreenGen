@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:screengen/models/saved_template.dart';
 import 'package:screengen/models/screenshot_config.dart';
 import 'package:screengen/models/target_size.dart';
 import 'package:screengen/services/template_service.dart';
+import 'package:screengen/ui/widgets/frame_controls.dart';
 import 'package:screengen/utils/color_utils.dart';
 
 void main() {
@@ -42,6 +44,14 @@ void main() {
       expect(iphoneTarget, isNotNull);
       expect(iphoneTarget.category, TargetDeviceCategory.iPhone);
     });
+
+    test('contains Android Phone Portrait target preset (1080 x 1920)', () {
+      final androidTarget = TargetSize.presets.firstWhere(
+        (t) => t.width == 1080 && t.height == 1920,
+      );
+      expect(androidTarget, isNotNull);
+      expect(androidTarget.category, TargetDeviceCategory.android);
+    });
   });
 
   group('ScreenshotConfig Gradient Generation', () {
@@ -80,6 +90,64 @@ void main() {
       expect(restoredConfig.subheadFontFamily, 'Lora');
       expect(restoredConfig.cropTopStatusBar, 44.0);
       expect(restoredConfig.frameCornerRadius, 30.0);
+      expect(restoredConfig.frameShadowLightAngle, 0.0);
+    });
+
+    test('preserves frameShadowLightAngle across template save/load and defaults legacy maps to 0.0', () {
+      final angledConfig = ScreenshotConfig(frameShadowLightAngle: -35.0);
+      final template = TemplateService.configToTemplate(angledConfig, 'Left Light');
+      final roundTrip = SavedTemplate.fromJson(template.toJson());
+      expect(roundTrip.frameShadowLightAngle, -35.0);
+
+      final applied = TemplateService.applyTemplateToConfig(roundTrip, ScreenshotConfig());
+      expect(applied.frameShadowLightAngle, -35.0);
+
+      final legacy = SavedTemplate.fromMap({'id': 'legacy', 'name': 'Old'});
+      expect(legacy.frameShadowLightAngle, 0.0);
+    });
+  });
+
+  group('FrameControls Drop Shadow Light Source', () {
+    testWidgets('switches light source between Left, 12 o\'clock, and Right', (tester) async {
+      ScreenshotConfig current = ScreenshotConfig();
+      expect(current.frameShadowLightAngle, 0.0);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  return FrameControls(
+                    config: current,
+                    onConfigChanged: (updated) {
+                      setState(() => current = updated);
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('12 o\'clock (0°)'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Left'));
+      await tester.tap(find.text('Left'));
+      await tester.pump();
+      expect(current.frameShadowLightAngle, -35.0);
+      expect(find.text('Left (-35°)'), findsOneWidget);
+
+      await tester.tap(find.text('Right'));
+      await tester.pump();
+      expect(current.frameShadowLightAngle, 35.0);
+      expect(find.text('Right (+35°)'), findsOneWidget);
+
+      await tester.tap(find.text('12 o\'clock'));
+      await tester.pump();
+      expect(current.frameShadowLightAngle, 0.0);
+      expect(find.text('12 o\'clock (0°)'), findsOneWidget);
     });
   });
 }

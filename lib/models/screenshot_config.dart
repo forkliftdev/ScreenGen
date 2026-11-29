@@ -53,6 +53,7 @@ class ScreenshotConfig {
   double frameShadowBlur;
   double frameShadowOpacity;
   double frameShadowOffsetY;
+  double frameShadowLightAngle;
   String frameShadowColorHex;
   double frameBorderWidth;
   String frameBorderColorHex;
@@ -99,6 +100,7 @@ class ScreenshotConfig {
     this.frameShadowBlur = 32.0,
     this.frameShadowOpacity = 0.4,
     this.frameShadowOffsetY = 16.0,
+    this.frameShadowLightAngle = 0.0,
     this.frameShadowColorHex = '#000000',
     this.frameBorderWidth = 0.0,
     this.frameBorderColorHex = '#FFFFFF',
@@ -185,6 +187,7 @@ class ScreenshotConfig {
     double? frameShadowBlur,
     double? frameShadowOpacity,
     double? frameShadowOffsetY,
+    double? frameShadowLightAngle,
     String? frameShadowColorHex,
     double? frameBorderWidth,
     String? frameBorderColorHex,
@@ -229,6 +232,7 @@ class ScreenshotConfig {
       frameShadowBlur: frameShadowBlur ?? this.frameShadowBlur,
       frameShadowOpacity: frameShadowOpacity ?? this.frameShadowOpacity,
       frameShadowOffsetY: frameShadowOffsetY ?? this.frameShadowOffsetY,
+      frameShadowLightAngle: frameShadowLightAngle ?? this.frameShadowLightAngle,
       frameShadowColorHex: frameShadowColorHex ?? this.frameShadowColorHex,
       frameBorderWidth: frameBorderWidth ?? this.frameBorderWidth,
       frameBorderColorHex: frameBorderColorHex ?? this.frameBorderColorHex,

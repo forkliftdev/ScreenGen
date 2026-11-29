@@ -38,6 +38,7 @@ class SavedTemplate {
   final double frameShadowBlur;
   final double frameShadowOpacity;
   final double frameShadowOffsetY;
+  final double frameShadowLightAngle;
   final String frameShadowColorHex;
   final double frameBorderWidth;
   final String frameBorderColorHex;
@@ -74,6 +75,7 @@ class SavedTemplate {
     required this.frameShadowBlur,
     required this.frameShadowOpacity,
     required this.frameShadowOffsetY,
+    this.frameShadowLightAngle = 0.0,
     required this.frameShadowColorHex,
     required this.frameBorderWidth,
     required this.frameBorderColorHex,
@@ -112,6 +114,7 @@ class SavedTemplate {
       'frameShadowBlur': frameShadowBlur,
       'frameShadowOpacity': frameShadowOpacity,
       'frameShadowOffsetY': frameShadowOffsetY,
+      'frameShadowLightAngle': frameShadowLightAngle,
       'frameShadowColorHex': frameShadowColorHex,
       'frameBorderWidth': frameBorderWidth,
       'frameBorderColorHex': frameBorderColorHex,
@@ -153,6 +156,7 @@ class SavedTemplate {
       frameShadowBlur: (map['frameShadowBlur'] as num?)?.toDouble() ?? 32.0,
       frameShadowOpacity: (map['frameShadowOpacity'] as num?)?.toDouble() ?? 0.4,
       frameShadowOffsetY: (map['frameShadowOffsetY'] as num?)?.toDouble() ?? 16.0,
+      frameShadowLightAngle: (map['frameShadowLightAngle'] as num?)?.toDouble() ?? 0.0,
       frameShadowColorHex: map['frameShadowColorHex'] ?? '#000000',
       frameBorderWidth: (map['frameBorderWidth'] as num?)?.toDouble() ?? 0.0,
       frameBorderColorHex: map['frameBorderColorHex'] ?? '#FFFFFF',

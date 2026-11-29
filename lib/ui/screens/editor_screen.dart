@@ -72,28 +72,31 @@ class _EditorScreenState extends State<EditorScreen> {
 
                       // Tab Contents
                       Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(20),
-                          child: IndexedStack(
-                            index: _selectedTab,
-                            children: [
-                              TemplateControls(
-                                config: _config,
-                                onConfigChanged: _updateConfig,
-                              ),
-                              GradientControls(
-                                config: _config,
-                                onConfigChanged: _updateConfig,
-                              ),
-                              TextControls(
-                                config: _config,
-                                onConfigChanged: _updateConfig,
-                              ),
-                              FrameControls(
-                                config: _config,
-                                onConfigChanged: _updateConfig,
-                              ),
-                            ],
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(20),
+                            child: IndexedStack(
+                              index: _selectedTab,
+                              children: [
+                                TemplateControls(
+                                  config: _config,
+                                  onConfigChanged: _updateConfig,
+                                ),
+                                GradientControls(
+                                  config: _config,
+                                  onConfigChanged: _updateConfig,
+                                ),
+                                TextControls(
+                                  config: _config,
+                                  onConfigChanged: _updateConfig,
+                                ),
+                                FrameControls(
+                                  config: _config,
+                                  onConfigChanged: _updateConfig,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

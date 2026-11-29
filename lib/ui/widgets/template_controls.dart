@@ -242,8 +242,10 @@ class _TemplateControlsState extends State<TemplateControls> {
                   width: isSelected ? 1.5 : 1.0,
                 ),
               ),
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              child: Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 title: Row(
                   children: [
                     Expanded(
@@ -291,15 +293,16 @@ class _TemplateControlsState extends State<TemplateControls> {
                         style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                       ),
                     ),
-                    if (!isBuiltIn) ...[
-                      const SizedBox(width: 4),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
-                        onPressed: () => _deleteTemplate(t.id, t.name),
-                        tooltip: 'Delete Preset',
-                      ),
+                      if (!isBuiltIn) ...[
+                        const SizedBox(width: 4),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                          onPressed: () => _deleteTemplate(t.id, t.name),
+                          tooltip: 'Delete Preset',
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             );
