@@ -358,13 +358,16 @@ class ExportService {
     }
   }
 
-  /// Exports a single slide to both App Store Connect (`apple_1206x2622`) and
-  /// Google Play (`play_1440x2560`) in a single action.
+  /// Exports a single slide to both stores for its active form factor:
+  /// - Phone (`iPhone` / `Android Phone`): `apple_1206x2622` + `play_1440x2560`
+  /// - Tablet (`iPad` / `Android Tablet`): `apple_ipad_2064x2752` + `play_tablet_1600x2560`
+  /// Or to an explicit [targets] list if provided.
   static Future<DualExportResult> exportBothStores({
     required BuildContext context,
     required ScreenshotConfig config,
     String? slideName,
     String? outputDirectory,
+    List<TargetSize>? targets,
     bool useIsolateEncoding = true,
   }) {
     final resolvedName = (slideName != null && slideName.trim().isNotEmpty)
@@ -374,17 +377,18 @@ class ExportService {
       context: context,
       slides: [SlideExportItem(slideName: resolvedName, config: config)],
       outputDirectory: outputDirectory,
+      targets: targets ?? TargetSize.targetsForFormFactor(config.targetSize.formFactor),
       useIsolateEncoding: useIsolateEncoding,
     );
   }
 
-  /// Exports all [slides] simultaneously into `apple_1206x2622/<SlideName>.png`
-  /// and `play_1440x2560/<SlideName>.png` inside [outputDirectory] (or a
-  /// user-selected directory if omitted).
+  /// Exports all [slides] simultaneously into the target subfolders inside
+  /// [outputDirectory] (or a user-selected directory if omitted).
   static Future<DualExportResult> exportAllSlides({
     required BuildContext context,
     required List<SlideExportItem> slides,
     String? outputDirectory,
+    List<TargetSize>? targets,
     bool useIsolateEncoding = true,
   }) async {
     if (slides.isEmpty) {
@@ -394,6 +398,9 @@ class ExportService {
         artifacts: [],
       );
     }
+
+    final exportTargets = targets ??
+        TargetSize.targetsForFormFactor(slides.first.config.targetSize.formFactor);
 
     final String? chosenDir = outputDirectory ??
         await getDirectoryPath(
@@ -406,7 +413,7 @@ class ExportService {
 
     final List<VerifiedExportArtifact> exportedArtifacts = [];
 
-    for (final target in TargetSize.exportTargets) {
+    for (final target in exportTargets) {
       final targetDir = Directory('$chosenDir/${target.folderName}');
       if (!await targetDir.exists()) {
         await targetDir.create(recursive: true);

@@ -139,7 +139,8 @@ class _ExportToolbarState extends State<ExportToolbar> {
   @override
   Widget build(BuildContext context) {
     final config = widget.config;
-    final isApplePreview = config.targetSize.id == TargetSize.apple.id;
+    final activeId = config.targetSize.id;
+    final isTablet = config.targetSize.isTablet;
 
     return Container(
       height: 64,
@@ -189,17 +190,7 @@ class _ExportToolbarState extends State<ExportToolbar> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Live Preview Aspect Ratio Toggle (Apple 1206×2622 vs Google Play 1440×2560)
-                    const Text(
-                      'PREVIEW',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.0,
-                        color: Colors.white38,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
+                    // 4 Canonical Store Targets: Apple Phone, Android Phone | Apple iPad, Android Tablet
                     Container(
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
@@ -213,17 +204,38 @@ class _ExportToolbarState extends State<ExportToolbar> {
                           _buildPreviewToggleButton(
                             target: TargetSize.apple,
                             icon: Icons.phone_iphone,
-                            label: 'Apple 6.3"',
+                            label: 'iPhone',
                             subtitle: '1206×2622',
-                            selected: isApplePreview,
+                            selected: activeId == TargetSize.apple.id,
                           ),
                           const SizedBox(width: 4),
                           _buildPreviewToggleButton(
                             target: TargetSize.googlePlay,
-                            icon: Icons.android,
-                            label: 'Google Play',
-                            subtitle: '1440×2560 · 9:16',
-                            selected: !isApplePreview,
+                            icon: Icons.phone_android,
+                            label: 'Android',
+                            subtitle: '1440×2560',
+                            selected: activeId == TargetSize.googlePlay.id,
+                          ),
+                          Container(
+                            width: 1,
+                            height: 24,
+                            margin: const EdgeInsets.symmetric(horizontal: 6),
+                            color: Colors.white12,
+                          ),
+                          _buildPreviewToggleButton(
+                            target: TargetSize.appleIpad,
+                            icon: Icons.tablet_mac,
+                            label: 'iPad',
+                            subtitle: '2064×2752',
+                            selected: activeId == TargetSize.appleIpad.id,
+                          ),
+                          const SizedBox(width: 4),
+                          _buildPreviewToggleButton(
+                            target: TargetSize.googlePlayTablet,
+                            icon: Icons.tablet_android,
+                            label: 'Tablet',
+                            subtitle: '1600×2560',
+                            selected: activeId == TargetSize.googlePlayTablet.id,
                           ),
                         ],
                       ),
@@ -251,7 +263,7 @@ class _ExportToolbarState extends State<ExportToolbar> {
 
                     const SizedBox(width: 14),
 
-                    // Primary Dual-Store Export Button
+                    // Primary Dual-Store Export Button (exports both stores for active Phone or Tablet form factor)
                     ElevatedButton.icon(
                       onPressed: _isExporting ? null : _exportBothStores,
                       style: ElevatedButton.styleFrom(
@@ -268,7 +280,9 @@ class _ExportToolbarState extends State<ExportToolbar> {
                             )
                           : const Icon(Icons.file_download, size: 20),
                       label: Text(
-                        _isExporting ? 'Exporting Both...' : 'Export Both Stores',
+                        _isExporting
+                            ? 'Exporting Both...'
+                            : (isTablet ? 'Export Tablets (iPad + Play)' : 'Export Phones (Apple + Play)'),
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),

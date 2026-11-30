@@ -11,6 +11,7 @@ import 'package:screengen/services/export_service.dart';
 import 'package:screengen/services/template_service.dart';
 import 'package:screengen/ui/widgets/export_toolbar.dart';
 import 'package:screengen/ui/widgets/frame_controls.dart';
+import 'package:screengen/ui/widgets/text_controls.dart';
 import 'package:screengen/utils/color_utils.dart';
 
 void main() {
@@ -39,9 +40,10 @@ void main() {
   });
 
   group('TargetSize 2026 Store Specs', () {
-    test('contains only the sole 2026 Apple 6.3" target and Google Play 9:16 target', () {
-      expect(TargetSize.presets.length, 2);
-      expect(TargetSize.exportTargets.length, 2);
+    test('contains exactly 4 canonical targets: Apple Phone, Android Phone, Apple iPad, Android Tablet', () {
+      expect(TargetSize.presets.length, 4);
+      expect(TargetSize.phoneTargets.length, 2);
+      expect(TargetSize.tabletTargets.length, 2);
 
       final apple = TargetSize.apple;
       expect(apple.width, 1206);
@@ -50,6 +52,7 @@ void main() {
       expect(apple.logicalHeight * apple.pixelRatio, 2622.0);
       expect(apple.folderName, 'apple_1206x2622');
       expect(apple.category, TargetDeviceCategory.iPhone);
+      expect(apple.formFactor, TargetFormFactor.phone);
 
       final play = TargetSize.googlePlay;
       expect(play.width, 1440);
@@ -59,10 +62,29 @@ void main() {
       expect(play.width / play.height, closeTo(9 / 16, 1e-9));
       expect(play.folderName, 'play_1440x2560');
       expect(play.category, TargetDeviceCategory.android);
+      expect(play.formFactor, TargetFormFactor.phone);
 
-      // Legacy sizes must be removed.
+      final ipad = TargetSize.appleIpad;
+      expect(ipad.width, 2064);
+      expect(ipad.height, 2752);
+      expect(ipad.logicalWidth * ipad.pixelRatio, 2064.0);
+      expect(ipad.logicalHeight * ipad.pixelRatio, 2752.0);
+      expect(ipad.folderName, 'apple_ipad_2064x2752');
+      expect(ipad.category, TargetDeviceCategory.iPad);
+      expect(ipad.formFactor, TargetFormFactor.tablet);
+
+      final playTablet = TargetSize.googlePlayTablet;
+      expect(playTablet.width, 1600);
+      expect(playTablet.height, 2560);
+      expect(playTablet.logicalWidth * playTablet.pixelRatio, 1600.0);
+      expect(playTablet.logicalHeight * playTablet.pixelRatio, 2560.0);
+      expect(playTablet.folderName, 'play_tablet_1600x2560');
+      expect(playTablet.category, TargetDeviceCategory.android);
+      expect(playTablet.formFactor, TargetFormFactor.tablet);
+
+      // Legacy phone sizes must be removed.
       expect(
-        TargetSize.presets.where((t) => t.width == 1242 || t.width == 1290),
+        TargetSize.presets.where((t) => t.width == 1242 || t.width == 1290 || t.width == 1284 || t.width == 1320),
         isEmpty,
       );
     });
@@ -252,14 +274,92 @@ void main() {
       },
       timeout: const Timeout(Duration(seconds: 30)),
     );
+
+    testWidgets(
+      'exportBothStores renders exact 2064x2752 iPad and 1600x2560 Android Tablet 24-bit opaque PNGs',
+      (tester) async {
+        final tempDir = Directory.systemTemp.createTempSync('screengen_tablet_export_test_');
+        addTearDown(() {
+          if (tempDir.existsSync()) {
+            tempDir.deleteSync(recursive: true);
+          }
+        });
+
+        late BuildContext capturedContext;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) {
+                capturedContext = context;
+                return const Scaffold(body: SizedBox.expand());
+              },
+            ),
+          ),
+        );
+
+        final config = ScreenshotConfig(
+          targetSize: TargetSize.appleIpad,
+          headlineFontFamily: 'SystemTestFont',
+          subheadFontFamily: 'SystemTestFont',
+          headlineText: 'Cribbage, Reimagined',
+          subheadText: 'Plays fast, plays fair.',
+        );
+
+        final result = await tester.runAsync(() async {
+          return ExportService.exportBothStores(
+            context: capturedContext,
+            config: config,
+            slideName: 'TabletHero',
+            outputDirectory: tempDir.path,
+            useIsolateEncoding: false,
+          );
+        });
+
+        expect(result, isNotNull);
+        expect(result!.success, isTrue);
+        expect(result.artifacts.length, 2);
+
+        final ipadFile = File('${tempDir.path}/apple_ipad_2064x2752/TabletHero.png');
+        final playTabFile = File('${tempDir.path}/play_tablet_1600x2560/TabletHero.png');
+        expect(ipadFile.existsSync(), isTrue);
+        expect(playTabFile.existsSync(), isTrue);
+
+        if (Platform.isMacOS) {
+          final ipadSips = Process.runSync('sips', [
+            '-g', 'pixelWidth',
+            '-g', 'pixelHeight',
+            '-g', 'hasAlpha',
+            ipadFile.path,
+          ]);
+          expect(ipadSips.exitCode, 0);
+          final ipadOut = ipadSips.stdout.toString();
+          expect(ipadOut, contains('pixelWidth: 2064'));
+          expect(ipadOut, contains('pixelHeight: 2752'));
+          expect(ipadOut, contains('hasAlpha: no'));
+
+          final tabSips = Process.runSync('sips', [
+            '-g', 'pixelWidth',
+            '-g', 'pixelHeight',
+            '-g', 'hasAlpha',
+            playTabFile.path,
+          ]);
+          expect(tabSips.exitCode, 0);
+          final tabOut = tabSips.stdout.toString();
+          expect(tabOut, contains('pixelWidth: 1600'));
+          expect(tabOut, contains('pixelHeight: 2560'));
+          expect(tabOut, contains('hasAlpha: no'));
+        }
+      },
+      timeout: const Timeout(Duration(seconds: 30)),
+    );
   });
 
   group('ExportToolbar Preview Toggle', () {
-    testWidgets('switches live preview between Apple 1206x2622 and Google Play 1440x2560', (tester) async {
+    testWidgets('switches live preview across all 4 targets (iPhone, Android, iPad, Tablet)', (tester) async {
       ScreenshotConfig current = ScreenshotConfig();
       final boundaryKey = GlobalKey();
 
-      await tester.binding.setSurfaceSize(const Size(1280, 200));
+      await tester.binding.setSurfaceSize(const Size(1400, 200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
@@ -280,18 +380,61 @@ void main() {
         ),
       );
 
-      expect(find.text('Export Both Stores'), findsOneWidget);
+      expect(find.text('Export Phones (Apple + Play)'), findsOneWidget);
       expect(find.text('1206 × 2622 · RGB24'), findsOneWidget);
 
-      await tester.tap(find.text('Google Play'));
+      await tester.tap(find.text('Android'));
       await tester.pump();
       expect(current.targetSize, TargetSize.googlePlay);
       expect(find.text('1440 × 2560 · RGB24'), findsOneWidget);
+      expect(find.text('Export Phones (Apple + Play)'), findsOneWidget);
 
-      await tester.tap(find.text('Apple 6.3"'));
+      await tester.tap(find.text('iPad'));
+      await tester.pump();
+      expect(current.targetSize, TargetSize.appleIpad);
+      expect(find.text('2064 × 2752 · RGB24'), findsOneWidget);
+      expect(find.text('Export Tablets (iPad + Play)'), findsOneWidget);
+
+      await tester.tap(find.text('Tablet'));
+      await tester.pump();
+      expect(current.targetSize, TargetSize.googlePlayTablet);
+      expect(find.text('1600 × 2560 · RGB24'), findsOneWidget);
+      expect(find.text('Export Tablets (iPad + Play)'), findsOneWidget);
+
+      await tester.tap(find.text('iPhone'));
       await tester.pump();
       expect(current.targetSize, TargetSize.apple);
       expect(find.text('1206 × 2622 · RGB24'), findsOneWidget);
+      expect(find.text('Export Phones (Apple + Play)'), findsOneWidget);
+    });
+  });
+
+  group('TextControls Layout Overflow Check', () {
+    testWidgets('renders Font Family dropdowns inside 400px sidebar without RenderFlex overflow', (tester) async {
+      final config = ScreenshotConfig(
+        headlineFontFamily: 'Roboto',
+        subheadFontFamily: 'Playfair Display',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: TextControls(
+                  config: config,
+                  onConfigChanged: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
   });
 

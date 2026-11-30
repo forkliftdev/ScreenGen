@@ -94,6 +94,7 @@ class TextControls extends StatelessWidget {
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: fontList.any((f) => f['family'] == config.headlineFontFamily)
                     ? config.headlineFontFamily
                     : 'Inter',
@@ -110,6 +111,8 @@ class TextControls extends StatelessWidget {
                     value: family,
                     child: Text(
                       label,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
                       style: TextStyle(
                         fontWeight: isSerif ? FontWeight.bold : FontWeight.normal,
                         color: isSerif ? Colors.blueAccent : Colors.white,
@@ -251,6 +254,7 @@ class TextControls extends StatelessWidget {
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: fontList.any((f) => f['family'] == config.subheadFontFamily)
                     ? config.subheadFontFamily
                     : 'Inter',
@@ -267,6 +271,8 @@ class TextControls extends StatelessWidget {
                     value: family,
                     child: Text(
                       label,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
                       style: TextStyle(
                         fontWeight: isSerif ? FontWeight.bold : FontWeight.normal,
                         color: isSerif ? Colors.blueAccent : Colors.white,
